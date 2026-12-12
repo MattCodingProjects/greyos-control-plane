@@ -1,0 +1,22 @@
+[Unit]
+Description=GREYOS worker (claims claude runs, drives Agent SDK sessions)
+After=network.target postgresql.service greyos.service
+
+[Service]
+Type=simple
+User=greyline
+# Repo root (NOT .next/standalone): the worker runs via tsx and needs
+# package.json + devDependencies (tsx), which `npm ci` installs here per deploy.sh.
+WorkingDirectory=/opt/greyos
+EnvironmentFile=/etc/greyos/env
+Environment=NODE_ENV=production
+# Direct tsx binary (no npm wrapper) so systemd tracks the worker process itself and
+# Restart=always restarts it cleanly. VERIFY this path exists on the box after `npm ci`
+# (RUNBOOK §systemd); if node_modules layout differs, adjust. tsx is a devDependency,
+# so deploy.sh's `npm ci` (full install, not --omit=dev) MUST run — it does.
+ExecStart=/opt/greyos/node_modules/.bin/tsx src/worker/index.ts
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,340 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+enum IdeaStatus {
+  OPEN
+  PROMOTED
+  ARCHIVED
+}
+
+enum GoalStatus {
+  ACTIVE
+  ACHIEVED
+  PAUSED
+}
+
+enum ProjectStatus {
+  DRAFT
+  RUNNING
+  REVIEW
+  DONE
+}
+
+enum RunStatus {
+  QUEUED
+  RUNNING
+  AWAITING_APPROVAL
+  COMPLETED
+  FAILED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  DENIED
+}
+
+enum ActorType {
+  USER
+  AGENT
+  SYSTEM
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String
+  passwordHash  String
+  role          Role           @default(MEMBER)
+  createdAt     DateTime       @default(now())
+  ideas         Idea[]
+  goals         Goal[]
+  projects      Project[]
+  runs          Run[]
+  approvals     Approval[]
+  activity      ActivityLog[]
+  pipelineTasks PipelineTask[]
+  schedules     Schedule[]
+}
+
+model Idea {
+  id          String     @id @default(cuid())
+  title       String
+  notes       String?
+  status      IdeaStatus @default(OPEN)
+  createdBy   User       @relation(fields: [createdById], references: [id])
+  createdById String
+  goal        Goal?      @relation(fields: [goalId], references: [id])
+  goalId      String?
+  projectId   String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Goal {
+  id               String     @id @default(cuid())
+  title            String
+  definitionOfDone String
+  status           GoalStatus @default(ACTIVE)
+  owner            User       @relation(fields: [ownerId], references: [id])
+  ownerId          String
+  targetDate       DateTime?
+  ideas            Idea[]
+  projects         Project[]
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
+model Project {
+  id            String         @id @default(cuid())
+  title         String
+  brief         String
+  status        ProjectStatus  @default(DRAFT)
+  goal          Goal           @relation(fields: [goalId], references: [id])
+  goalId        String
+  createdBy     User           @relation(fields: [createdById], references: [id])
+  createdById   String
+  runs          Run[]
+  pipelineTasks PipelineTask[]
+  schedules     Schedule[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Run {
+  id          String     @id @default(cuid())
+  project     Project    @relation(fields: [projectId], references: [id])
+  projectId   String
+  task        String
+  status      RunStatus  @default(QUEUED)
+  driver      String     @default("stub")
+  cursor      Int        @default(0)
+  deniedTools String[]   @default([])
+  mode              String   @default("code")
+  systems           RunSystem[]
+  systemTargetId    String?
+  systemTarget      SystemTarget? @relation(fields: [systemTargetId], references: [id])
+  claudeSessionId   String?
+  workerId          String?
+  workerHeartbeatAt DateTime?
+  pipelineTask   PipelineTask? @relation(fields: [pipelineTaskId], references: [id])
+  pipelineTaskId String?
+  stage          String?
+  agent          Agent?        @relation(fields: [agentId], references: [id])
+  agentId        String?
+  verdict        Json?
+  schedule   Schedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  scheduleId String?
+  readOnly   Boolean   @default(false)
+  createdBy   User       @relation(fields: [createdById], references: [id])
+  createdById String
+  error       String?
+  startedAt   DateTime?
+  endedAt     DateTime?
+  events      RunEvent[]
+  approvals   Approval[]
+  artifacts   Artifact[]
+  createdAt   DateTime   @default(now())
+}
+
+model RunSystem {
+  id             String       @id @default(cuid())
+  run            Run          @relation(fields: [runId], references: [id])
+  runId          String
+  systemTarget   SystemTarget @relation(fields: [systemTargetId], references: [id])
+  systemTargetId String
+
+  @@unique([runId, systemTargetId])
+}
+
+model RunEvent {
+  id        String   @id @default(cuid())
+  run       Run      @relation(fields: [runId], references: [id])
+  runId     String
+  seq       Int
+  type      String
+  content   Json
+  createdAt DateTime @default(now())
+
+  @@unique([runId, seq])
+}
+
+model Approval {
+  id           String         @id @default(cuid())
+  run          Run            @relation(fields: [runId], references: [id])
+  runId        String
+  stepIndex    Int
+  toolName     String
+  payload      Json
+  status       ApprovalStatus @default(PENDING)
+  requestedAt  DateTime       @default(now())
+  resolvedBy   User?          @relation(fields: [resolvedById], references: [id])
+  resolvedById String?
+  resolvedAt   DateTime?
+  reason       String?
+
+  @@unique([runId, stepIndex])
+}
+
+model Artifact {
+  id        String   @id @default(cuid())
+  run       Run      @relation(fields: [runId], references: [id])
+  runId     String
+  kind      String
+  label     String
+  data      Json
+  createdAt DateTime @default(now())
+}
+
+model SystemTarget {
+  id            String         @id @default(cuid())
+  name          String         @unique
+  kind          String
+  repoPath      String?
+  apiBaseUrl    String?
+  healthPath    String?
+  deployCommand String?
+  runs          Run[]
+  runSystems    RunSystem[]
+  pipelineTasks PipelineTask[]
+  pipelineTaskSystems PipelineTaskSystem[]
+  scheduleSystems ScheduleSystem[]
+  createdAt     DateTime       @default(now())
+}
+
+model Credential {
+  id             String   @id @default(cuid())
+  name           String   @unique
+  systemTargetId String?
+  encryptedValue String
+  createdAt      DateTime @default(now())
+}
+
+model ActivityLog {
+  id        String    @id @default(cuid())
+  actorType ActorType
+  user      User?     @relation(fields: [userId], references: [id])
+  userId    String?
+  runId     String?
+  action    String
+  detail    Json?
+  createdAt DateTime  @default(now())
+}
+
+model Agent {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  persona   String
+  stages    String[]
+  model     String   @default("sonnet")
+  enabled   Boolean  @default(true)
+  runs      Run[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  dedupeKey String    @unique
+  kind      String
+  subject   String
+  body      String
+  link      String
+  status    String    @default("PENDING") // PENDING | SENDING | SENT | FAILED
+  attempts  Int       @default(0)
+  lastError String?
+  claimedAt DateTime?
+  createdAt DateTime  @default(now())
+  sentAt    DateTime?
+
+  @@index([status])
+}
+
+model NotificationSetting {
+  id                String   @id @default("singleton")
+  recipientEmail    String?
+  enabled           Boolean  @default(false)
+  notifyEscalations Boolean  @default(true)
+  notifyApprovals   Boolean  @default(true)
+  notifyFailures    Boolean  @default(true)
+  notifyCompletions Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+}
+
+model PipelineTask {
+  id             String       @id @default(cuid())
+  title          String
+  project        Project      @relation(fields: [projectId], references: [id])
+  projectId      String
+  systemTarget   SystemTarget @relation(fields: [systemTargetId], references: [id])
+  systemTargetId String
+  enabledStages  String[]
+  status         String       @default("QUEUED")
+  currentStage   String?
+  branch         String?
+  worktreePath   String?
+  findings       String?
+  retryContext   String?
+  stageAttempts  Json         @default("{}")
+  skippedStages  String[]     @default([])
+  runs           Run[]
+  systems        PipelineTaskSystem[]
+  createdBy      User         @relation(fields: [createdById], references: [id])
+  createdById    String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model PipelineTaskSystem {
+  id             String       @id @default(cuid())
+  task           PipelineTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId         String
+  systemTarget   SystemTarget @relation(fields: [systemTargetId], references: [id])
+  systemTargetId String
+
+  @@unique([taskId, systemTargetId])
+}
+
+model Schedule {
+  id          String   @id @default(cuid())
+  name        String
+  project     Project  @relation(fields: [projectId], references: [id])
+  projectId   String
+  task        String
+  readOnly    Boolean  @default(true)
+  systems     ScheduleSystem[]
+
+  cadence     String   // "hourly" | "daily" | "weekly"
+  hour        Int      @default(9)
+  minute      Int      @default(0)
+  weekday     Int?     // 0-6 (Sun-Sat), required iff weekly
+
+  enabled     Boolean  @default(true)
+  nextRunAt   DateTime
+  lastRunAt   DateTime?
+  createdBy   User     @relation(fields: [createdById], references: [id])
+  createdById String
+  runs        Run[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ScheduleSystem {
+  id             String       @id @default(cuid())
+  schedule       Schedule     @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  scheduleId     String
+  systemTarget   SystemTarget @relation(fields: [systemTargetId], references: [id])
+  systemTargetId String
+
+  @@unique([scheduleId, systemTargetId])
+}

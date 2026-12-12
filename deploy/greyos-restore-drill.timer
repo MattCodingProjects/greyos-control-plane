@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the GREYOS backup restore drill nightly at 03:15
+
+[Timer]
+OnCalendar=*-*-* 03:15:00
+Persistent=true
+Unit=greyos-restore-drill.service
+
+[Install]
+WantedBy=timers.target

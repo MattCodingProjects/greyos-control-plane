@@ -1,0 +1,8 @@
+[Unit]
+Description=GREYOS nightly backup
+
+[Service]
+Type=oneshot
+User=greyline
+WorkingDirectory=/opt/greyos
+ExecStart=/usr/bin/bash /opt/greyos/deploy/backup.sh

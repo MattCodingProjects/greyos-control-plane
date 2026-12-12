@@ -1,0 +1,6 @@
+# Deploy artifacts run on the Linux VPS — force LF regardless of the committer's OS,
+# so a CRLF checkout can never break a shebang, systemd unit, or Caddy include.
+*.sh text eol=lf
+deploy/*.service text eol=lf
+deploy/*.timer text eol=lf
+deploy/*.snippet text eol=lf

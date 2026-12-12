@@ -1,0 +1,21 @@
+[Unit]
+Description=GREYOS — backup restore drill (prove the backup restores)
+After=network.target postgresql.service
+
+[Service]
+Type=oneshot
+# Runs as root:
+#   - /etc/greyos/env is chmod 600, owned by greyline:greyline; root reads it regardless of
+#     mode bits.
+#   - The script needs `sudo -u postgres psql/pg_restore` for local superuser DB admin
+#     (CREATE/DROP DATABASE) since there is no superuser DATABASE_URL and the app's own DB
+#     role isn't guaranteed CREATEDB. This assumes a sudoers NOPASSWD entry for
+#     `sudo -u postgres` exists — a non-interactive oneshot can't answer a password prompt
+#     whether it runs as root or greyline.
+User=root
+WorkingDirectory=/opt/greyos
+# No EnvironmentFile= here: restore-drill.sh sources /etc/greyos/env itself, the same way
+# backup.sh does — greyos-backup.service doesn't use EnvironmentFile= either.
+# Invoke via /usr/bin/bash (matching greyos-backup.service) so ExecStart works whether or not
+# restore-drill.sh carries the executable bit — belt-and-suspenders against 203/EXEC.
+ExecStart=/usr/bin/bash /opt/greyos/deploy/restore-drill.sh

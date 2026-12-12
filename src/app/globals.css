@@ -1,0 +1,163 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Kept deliberately: with no `.dark` class ever set this variant is inert.
+   Removing it would revert `dark:` utilities in the ui primitives to
+   prefers-color-scheme media behavior. GREYOS is dark-only via :root. */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter-tight);
+  --font-mono: var(--font-jetbrains-mono);
+  --font-heading: var(--font-instrument-serif);
+  --font-display: var(--font-instrument-serif);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-status-good: var(--status-good);
+  --color-status-warn: var(--status-warn);
+  --color-status-bad: var(--status-bad);
+  --color-greyline: var(--greyline);
+  --color-greyline-dim: var(--greyline-dim);
+  --color-text-dim: var(--text-dim);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   GREYLINE GROUP / GREYOS design tokens — dark only.
+   Source of truth: example.com [data-theme="dark"] palette.
+   A literal grey line threads the brand.
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --background: #0b0a08;
+  --foreground: #f2ede3;
+  --card: #131110;
+  --card-foreground: #f2ede3;
+  --popover: #17150f;
+  --popover-foreground: #f2ede3;
+  --primary: #006cb7;
+  --primary-foreground: #f2ede3;
+  --secondary: #100f0c;
+  --secondary-foreground: #f2ede3;
+  --muted: #100f0c;
+  --muted-foreground: #a8a398;
+  --accent: rgba(0, 108, 183, 0.10);
+  --accent-foreground: #3a8fce;
+  --destructive: #e36969;
+  --border: rgba(242, 237, 227, 0.07);
+  --input: rgba(242, 237, 227, 0.07);
+  --ring: rgba(0, 108, 183, 0.28);
+  --chart-1: #3a8fce;
+  --chart-2: #a8a398;
+  --chart-3: #70695e;
+  --chart-4: #4a443b;
+  --chart-5: #8a8478;
+  --radius: 0.625rem;
+  --sidebar: #100f0c;
+  --sidebar-foreground: #f2ede3;
+  --sidebar-primary: #006cb7;
+  --sidebar-primary-foreground: #f2ede3;
+  --sidebar-accent: rgba(0, 108, 183, 0.10);
+  --sidebar-accent-foreground: #3a8fce;
+  --sidebar-border: rgba(242, 237, 227, 0.07);
+  --sidebar-ring: rgba(0, 108, 183, 0.28);
+
+  /* Non-shadcn brand tokens */
+  --text-dim: #70695e;
+  --greyline: #8a8478;
+  --greyline-dim: #3a3630;
+  --status-good: #6dc77f;
+  --status-warn: #e8a14a;
+  --status-bad: #e36969;
+  --border-hover: rgba(242, 237, 227, 0.14);
+  --accent-glow: rgba(58, 143, 206, 0.35);
+  --shadow-card: 0 20px 48px rgba(0, 0, 0, 0.4);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    background: var(--background);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scrollbar-color: var(--greyline-dim) var(--background);
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  /* Film grain — the site's texture, as pure CSS (no asset, no request). */
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    opacity: 0.035;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--greyline-dim);
+    border-radius: 5px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer utilities {
+  /* The grey line. Under titles, through the sidebar, between sections. */
+  .greyline {
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      var(--greyline) 0%,
+      var(--greyline-dim) 60%,
+      transparent 100%
+    );
+  }
+}

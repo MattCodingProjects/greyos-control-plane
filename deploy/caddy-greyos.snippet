@@ -1,0 +1,34 @@
+# GREYOS — Caddy site block (NEW hostname on the shared Monitor/PSR/CRM box).
+#
+# This IS a new block: greyos.example.com does not exist in /etc/caddy/Caddyfile
+# yet. Append the block below (do NOT touch the existing crm./monitor. blocks).
+#
+# TWO BOX-SPECIFIC CHECKS before adding (RUNBOOK §Caddy):
+#   (a) Origin cert: the CRM uses /etc/caddy/origin/crm.crt|.key. If that cert is a
+#       WILDCARD (*.example.com) it already covers greyos — reuse the same
+#       tls line. If it is scoped to crm. only, provision a Cloudflare Origin cert for
+#       greyos.example.com and point tls at it. Check with:
+#         openssl x509 -in /etc/caddy/origin/crm.crt -noout -text | grep -A1 "Subject Alternative Name"
+#   (b) Security headers: GREYOS does NOT currently set its own CSP/security headers
+#       (unlike the CRM, which does and therefore omits the shared snippet). So GREYOS
+#       SHOULD import the box's shared secure_headers snippet IF one is defined in the
+#       Caddyfile. Check: grep -n "secure_headers" /etc/caddy/Caddyfile. If present,
+#       keep the `import secure_headers` line below; if absent, delete that line and
+#       note that header hardening is a follow-up.
+#
+# greyos.example.com {
+# 	tls /etc/caddy/origin/greyos.crt /etc/caddy/origin/greyos.key   # or the wildcard crm.* cert per (a)
+# 	encode zstd gzip
+# 	import secure_headers                                            # keep only if (b) says the snippet exists
+# 	reverse_proxy 127.0.0.1:3004
+# }
+#
+# Procedure (RUNBOOK §Caddy):
+#   1. cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak.$(date +%s)
+#   2. Append the block above (adjusted per (a)/(b)).
+#   3. caddy validate --config /etc/caddy/Caddyfile
+#   4. systemctl reload caddy
+#   5. journalctl -u caddy -n 20 --no-pager     # catch a runtime error that passed `validate`
+#   6. curl -sI https://greyos.example.com/login | head -1     # expect 200 (through Cloudflare Access)
+#
+# Rollback: remove the appended block, validate, reload.
