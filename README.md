@@ -1,4 +1,4 @@
-# GREYOS
+# GREYOS Control Plane
 
 An internal control plane for running Claude agents against real systems, built for Greyline Group's managed IT service. Operators queue work in a Next.js UI; a separate Node worker runs Claude Agent SDK sessions that either change code in isolated git worktrees or operate live business systems through typed tools, and any outward or irreversible step waits in a one-click human approval queue.
 
